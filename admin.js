@@ -116,7 +116,7 @@
   .sa-times span{position:absolute;right:6px;font-size:11px;color:#70757a;transform:translateY(-50%)}
   .sa-col{position:relative;border-left:1px solid #e0e0e0;background-image:repeating-linear-gradient(to bottom,#e0e0e0 0,#e0e0e0 1px,transparent 1px,transparent ${HH}px);cursor:pointer}
   .sa-col.today{background-color:#fffafc}
-  .sa-ev{position:absolute;border-radius:6px;padding:2px 6px;font-size:12px;line-height:1.25;overflow:hidden;border-left:4px solid;cursor:pointer;direction:rtl;text-align:right}
+  .sa-ev{position:absolute;border-radius:6px;padding:2px 6px;font-size:12px;line-height:1.25;overflow:hidden;border-left:4px solid;cursor:pointer;text-align:start}
   .sa-ev b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sa-ev small{opacity:.8}
   .e-app{background:#fadadd;border-color:#c2577a;color:#5b1a33}.e-admin{background:#d2e3fc;border-color:#1a73e8;color:#0b3d91}.e-req{background:#fff1c2;border-color:#e6a700;color:#5f4500}
@@ -126,7 +126,7 @@
   .sa-cell{border-left:1px solid #e0e0e0;border-bottom:1px solid #e0e0e0;min-height:96px;padding:4px;cursor:pointer;overflow:hidden}
   .sa-cell.dim{background:#f8f9fa;color:#9aa0a6}.sa-cell .n{font-size:13px;text-align:center;margin-bottom:2px}
   .sa-cell.today .n b{background:#c2577a;color:#fff;border-radius:50%;display:inline-block;width:24px;height:24px;line-height:24px}
-  .sa-chip{font-size:11px;border-radius:4px;padding:1px 5px;margin-bottom:2px;border-left:3px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:right}
+  .sa-chip{font-size:11px;border-radius:4px;padding:1px 5px;margin-bottom:2px;border-left:3px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
   .sa-more{font-size:11px;color:#5f6368;text-align:center}
   .sa-mask{position:fixed;inset:0;background:rgba(32,33,36,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}
   .sa-card{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:430px;max-height:92vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
@@ -257,8 +257,9 @@
       });
       layout(evs.filter(e => e.day === ds)).forEach(({ e, c, n }) => {
         const top = (e.s - h0 * 60) / 60 * HH, hgt = Math.max(22, e.m / 60 * HH - 2);
-        const b = el('div', { class: 'sa-ev ' + cls(e), style: `top:${top}px;height:${hgt}px;width:calc(${100 / n}% - 3px);left:calc(${100 / n * c}% + 1px)`, title: `${e.name}\n${hm(e.s)}–${hm(e.s + e.m)}` },
-          hgt < 34 ? el('b', { text: hm(e.s) + ' ' + e.name }) : [el('b', { text: e.name }), el('small', { text: hm(e.s) + '–' + hm(e.s + e.m) })]);
+        const rtl = /[\u0600-\u06FF]/.test(e.name);
+        const b = el('div', { class: 'sa-ev ' + cls(e), dir: rtl ? 'rtl' : 'ltr', style: `top:${top}px;height:${hgt}px;width:calc(${100 / n}% - 3px);left:calc(${100 / n * c}% + 1px)`, title: `${e.name}\n${hm(e.s)}–${hm(e.s + e.m)}` },
+          hgt < 34 ? el('b', {}, el('bdi', { dir: 'ltr', text: hm(e.s) }), ' ', e.name) : [el('b', { text: e.name }), el('small', { dir: 'ltr', style: 'display:block;text-align:' + (rtl ? 'right' : 'left'), text: hm(e.s) + '–' + hm(e.s + e.m) })]);
         b.addEventListener('click', ev => { ev.stopPropagation(); openEvent(e); });
         col.append(b);
       });
@@ -274,7 +275,7 @@
     for (let i = 0; i < 42; i++) {
       const c = addDays(start, i), ds = fmt(c), list = st.events.filter(e => e.day === ds);
       const cell = el('div', { class: 'sa-cell' + (c.getMonth() !== d.getMonth() ? ' dim' : '') + (ds === today ? ' today' : '') }, el('div', { class: 'n' }, ds === today ? el('b', { text: c.getDate() }) : String(c.getDate())));
-      list.slice(0, 3).forEach(e => cell.append(el('div', { class: 'sa-chip ' + cls(e), text: hm(e.s) + ' ' + e.name })));
+      list.slice(0, 3).forEach(e => cell.append(el('div', { class: 'sa-chip ' + cls(e), dir: /[\u0600-\u06FF]/.test(e.name) ? 'rtl' : 'ltr' }, el('bdi', { dir: 'ltr', text: hm(e.s) }), ' ', e.name)));
       if (list.length > 3) cell.append(el('div', { class: 'sa-more', text: '+' + (list.length - 3) + ' ' + TX.more }));
       cell.addEventListener('click', () => { st.date = ds; st.view = 'day'; reload(); });
       g.append(cell);
@@ -327,7 +328,7 @@
     st.services.forEach(s => {
       const cb = el('input', { type: 'checkbox' }); cb.checked = chosen.has(s.name);
       cb.addEventListener('change', () => { cb.checked ? chosen.add(s.name) : chosen.delete(s.name); recalc(); });
-      list.append(el('label', {}, cb, s.name, el('em', { text: `${+s.price} ₺ · ${s.minutes}′` })));
+      list.append(el('label', {}, cb, s.name, el('em', { dir: 'ltr', text: `${+s.price} ₺ · ${s.minutes}′` })));
     });
     const msg = el('div', { class: 'sa-msg' });
     const save = async () => {

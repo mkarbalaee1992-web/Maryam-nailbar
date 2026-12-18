@@ -156,53 +156,13 @@ async function send(){
 }
 build();loadRemote();
 
-/* ---------- Admin (owner only) ---------- */
-const adm=$('#adm'),ab=$('#ab');
-const SALT="16170a8c94c19f96",HASH="3ba0185d27407b54b2f9098f4377cd5f8b7fea607f5b6da307c5a67971e0531c";
-async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function pb(s,salt,it){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(s),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:it},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* ---------- Admin panel (loaded only when the owner opens it) ---------- */
+const adminCfg=()=>({url:SB.replace(/\/rest\/v1\/$/,''),key:KEY,ist,wa:S.c.wa});
 function loginUI(){
- if(!ab.hidden){ab.onclick();return}
- const u=h('input',{type:'text',placeholder:'نام کاربری',autocomplete:'username',dir:'ltr'}),p=h('input',{type:'password',placeholder:'رمز',autocomplete:'current-password',dir:'ltr'}),m=h('p',{style:'color:#e66;margin:0'}),z=h('div',{class:'zm'});
- const ok=async()=>{try{const cr=u.value.trim()+':'+p.value,good=S.auth?(await pb(cr,S.auth.s,S.auth.i))===S.auth.h:(await sha(SALT+cr))===HASH;if(good){z.remove();ab.hidden=false;ab.onclick()}else m.textContent='نام کاربری یا رمز اشتباه است.'}catch(e){m.textContent='ورود در این مرورگر ممکن نیست (آدرس باید https باشد).'}};
- p.onkeydown=e=>{if(e.key==='Enter')ok()};
- z.append(h('div',{class:'c',dir:'rtl',style:'width:min(340px,100%);display:grid;gap:8px;background:var(--bg)'},h('h3',{textContent:'ورود مدیر'}),u,p,h('button',{class:'btn w',textContent:'ورود',on:{click:ok}}),m,h('button',{class:'sec',textContent:'بستن',on:{click:()=>z.remove()}})));
- document.body.append(z)}
-
-function inp(v,fn,type){const e=h('input',{type:type||'text',value:v,dir:'ltr'});e.oninput=()=>fn(e.value);return e}
-function box2(title,...c){return h('div',{class:'c'},h('h3',{textContent:title}),...c)}
-function adminUI(){
- adm.replaceChildren(h('h2',{textContent:'پنل مدیریت'}),h('p',{class:'mu',textContent:'بعد از هر تغییر، «ذخیره و انتشار» رو بزن تا برای مشتری‌ها فعال بشه.'}));
- const sv=box2('خدمات و قیمت‌ها (گروه / نام / قیمت TL / دقیقه)');
- S.s.forEach((s,i)=>sv.append(h('div',{class:'ar'},inp(s[0],v=>s[0]=v),inp(s[1],v=>s[1]=v),inp(s[2],v=>s[2]=+v||0,'number'),inp(s[3],v=>s[3]=+v||0,'number'),h('button',{textContent:'✕',on:{click:()=>{S.s.splice(i,1);adminUI()}}}))));
- sv.append(h('button',{class:'sec',textContent:'+ خدمت جدید',on:{click:()=>{S.s.push([S.s.length?S.s[S.s.length-1][0]:'Yeni','',0,30]);adminUI()}}}),
-  h('p',{class:'mu',textContent:'زمان اضافه برای طراحی با جزئیات (دقیقه):'}),inp(S.dm,v=>S.dm=+v||0,'number'));
- adm.append(sv);
- const hw=box2('ساعت کاری هفتگی');
- [6,0,1,2,3,4,5].forEach(k=>{const x=S.h[k],cb=h('input',{type:'checkbox',checked:!!x}),
-  f=inp(x?x[0]:'10:00',v=>{if(S.h[k])S.h[k][0]=v},'time'),t=inp(x?x[1]:'20:00',v=>{if(S.h[k])S.h[k][1]=v},'time');
-  cb.onchange=()=>{S.h[k]=cb.checked?[f.value,t.value]:null};
-  hw.append(h('div',{class:'hr'},h('span',{textContent:DN.fa[k]}),cb,f,t))});
- adm.append(hw);
- const ov=box2('تغییر دستی یک روز خاص (مثلاً باز کردن یک دوشنبه یا تعطیلی)');
- Object.keys(S.o).sort().forEach(k=>ov.append(h('div',{class:'row'},h('span',{dir:'ltr',textContent:k+'  '+(S.o[k]?S.o[k].join('–'):'بسته')}),h('button',{class:'sec',textContent:'✕',on:{click:()=>{delete S.o[k];adminUI()}}}))));
- const od=h('input',{type:'date'}),os=h('select',{},h('option',{value:'o',textContent:'باز (با ساعت زیر)'}),h('option',{value:'c',textContent:'بسته'})),of=h('input',{type:'time',value:'10:00'}),ot=h('input',{type:'time',value:'20:00'});
- ov.append(h('div',{style:'display:grid;gap:6px;margin-top:8px'},od,os,of,ot,h('button',{class:'sec',textContent:'+ افزودن',on:{click:()=>{if(!od.value)return;S.o[od.value]=os.value==='c'?null:[of.value,ot.value];adminUI()}}})));
- adm.append(ov);
- const bk=box2('نوبت‌های تأییدشده (این زمان‌ها برای مشتری بسته می‌شه)');
- S.b.map((q,i)=>[q,i]).sort((a,b)=>(a[0].d+a[0].t).localeCompare(b[0].d+b[0].t)).forEach(([q,i])=>bk.append(h('div',{class:'row'},h('span',{textContent:q.d+' '+q.t+' ('+q.m+' dk) · '+q.n}),h('button',{class:'sec',textContent:'✕',on:{click:()=>{S.b.splice(i,1);adminUI()}}}))));
- const bd=h('input',{type:'date'}),bt=h('input',{type:'time',value:'10:00'}),bm=h('input',{type:'number',placeholder:'مدت (دقیقه)',value:120}),bn=h('input',{type:'text',placeholder:'اسم مشتری / توضیح',dir:'auto'});
- bk.append(h('div',{style:'display:grid;gap:6px;margin-top:8px'},bd,bt,bm,bn,h('button',{class:'sec',textContent:'+ ثبت نوبت',on:{click:()=>{if(!bd.value||!bt.value)return;S.b.push({d:bd.value,t:bt.value,m:+bm.value||30,n:bn.value||'—'});adminUI()}}})));
- adm.append(bk);
- const pu=h('input',{type:'text',placeholder:'نام کاربری',dir:'ltr',autocomplete:'off'}),pp=h('input',{type:'password',placeholder:'رمز جدید (حداقل ۱۰ کاراکتر)',dir:'ltr',autocomplete:'new-password'}),pm=h('p',{class:'mu'});
- adm.append(box2('تغییر رمز ورود مدیر',h('div',{style:'display:grid;gap:6px'},pu,pp,h('button',{class:'sec',textContent:'ساخت رمز جدید',on:{click:async()=>{const u=pu.value.trim();if(!u||pp.value.length<10){pm.textContent='نام کاربری و رمزی با حداقل ۱۰ کاراکتر لازم است.';return}try{const sl=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');S.auth={s:sl,i:310000,h:await pb(u+':'+pp.value,sl,310000)};pp.value='';pm.textContent='رمز جدید ساخته شد. برای اعمال، «دانلود نسخه‌ی جدید سایت» را بزن و فایل را روی هاست جایگزین کن.'}catch(e){pm.textContent='خطا: '+(e&&e.message||e)}}}}),pm)));
- const msg=h('p',{class:'mu'});
- adm.append(h('p',{class:'mu',textContent:'تغییرات فقط داخل همین مرورگر هستند. بعد از اتمام، فایل جدید را دانلود کن و روی هاست جایگزین فایل قبلی کن.'}),h('button',{class:'btn w',textContent:'دانلود نسخه‌ی جدید سایت',on:{click:()=>{try{
-  const c=document.documentElement.cloneNode(true);c.querySelector('#app').replaceChildren();c.querySelector('#adm').replaceChildren();
-  c.setAttribute('lang','tr');c.removeAttribute('dir');c.querySelector('#ab').hidden=true;c.querySelector('#adm').hidden=true;c.querySelector('#app').hidden=false;c.querySelectorAll('.zm').forEach(x=>x.remove());
-  c.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
-  const a=h('a',{href:URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+c.outerHTML],{type:'text/html'})),download:'index.html'});document.body.append(a);a.click();a.remove();
-  msg.textContent='فایل index.html دانلود شد. آن را روی هاست جایگزین فایل قبلی کن.'}catch(e){msg.textContent='خطا: '+(e&&e.message||e)}}}}),msg);
+  if(window.SalonoAdmin){window.SalonoAdmin.open(adminCfg());return}
+  const sc=document.createElement('script');sc.src='admin.js?v=1';
+  sc.onload=()=>window.SalonoAdmin.open(adminCfg());
+  sc.onerror=()=>{tap=0};
+  document.head.append(sc)
 }
-ab.onclick=()=>{const open=!adm.hidden;adm.hidden=open;app.hidden=!open;ab.textContent=open?'⚙ مدیریت':'← صفحه مشتری';if(!open){document.documentElement.dir='rtl';adminUI()}else document.documentElement.dir=lg==='fa'?'rtl':'ltr'};
 </script></body></html>
