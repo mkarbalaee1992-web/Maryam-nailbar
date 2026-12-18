@@ -38,6 +38,15 @@ input[type=text],input[type=tel],input[type=number],input[type=date],input[type=
 .sm{font-weight:600;padding:10px 12px;background:var(--a2);border-radius:12px;margin:10px 0}
 .gal{columns:2;column-gap:8px}.gal img{width:100%;display:block;margin-bottom:8px;border-radius:14px;break-inside:avoid;cursor:zoom-in}
 .sal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sal img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block;cursor:zoom-in}
+/* Automatic portfolio slider */
+.hero-slider{position:relative;width:100%;height:clamp(230px,62vw,390px);margin:8px auto 18px;overflow:hidden;border-radius:18px;border:1px solid var(--bd);background:var(--cd);box-shadow:0 8px 24px rgba(80,35,52,.10)}
+.hero-slider-track{display:flex;width:100%;height:100%;transition:transform .75s cubic-bezier(.22,.61,.36,1);will-change:transform}
+.hero-slide{flex:0 0 100%;width:100%;height:100%;overflow:hidden}
+.hero-slide img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;cursor:zoom-in}
+.hero-slider-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.hero-slider-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.58);box-shadow:0 1px 4px #555}
+.hero-slider-dots i.active{width:19px;border-radius:8px;background:#fff}
+@media(prefers-reduced-motion:reduce){.hero-slider-track{transition:none}}
 .zm{position:fixed;inset:0;z-index:20;background:rgba(15,8,12,.92);display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .zm img{max-width:100%;max-height:100%;border-radius:10px}
 .ar{display:grid;grid-template-columns:1fr 1.5fr 62px 50px 30px;gap:4px;margin-bottom:6px}
@@ -84,15 +93,36 @@ function slots(d,dur){const x=hrs(d);if(!x)return[];const a=mm(x[0]),b=mm(x[1]),
 /* ---------- Customer view ---------- */
 const app=$('#app'),sel=new Set(),st={dz:false,date:null,time:null,n:'',p:''};
 let lg='tr',sm,dt,sx,nm,ph,go,tap=0;
+let heroSliderTimer=null;
 const T=()=>L[lg];
 function tot(){let p=0,d=0,f=0,mn=0;sel.forEach(i=>{const s=S.s[i];p+=s[2];d+=s[3];if(s[4])f=1;if(s[3]>0)mn=1});if(st.dz&&mn)d+=S.dm;return{p,d,f,mn}}
 function zoom(src){const cl=()=>{z.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key==='Escape')cl()},z=h('div',{class:'zm',onclick:cl},h('img',{src}),h('button',{class:'sec','aria-label':'Close',textContent:'✕',style:'position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;font-size:18px'}));document.addEventListener('keydown',kd);document.body.append(z)}
+function makeHeroSlider(){
+ if(heroSliderTimer){clearInterval(heroSliderTimer);heroSliderTimer=null}
+ const pics=I.p.slice();
+ const track=h('div',{class:'hero-slider-track'});
+ const dots=h('div',{class:'hero-slider-dots','aria-hidden':'true'});
+ pics.forEach((src,i)=>{
+  const im=h('img',{src,alt:'Maryam Nail Bar – '+(i+1),loading:i===0?'eager':'lazy',decoding:'async',on:{click:()=>zoom(src)}});
+  track.append(h('div',{class:'hero-slide'},im));
+  dots.append(h('i',{class:i===0?'active':''}));
+ });
+ const slider=h('div',{class:'hero-slider','aria-label':'Maryam Nail Bar fotoğrafları'},track,dots);
+ let index=0;
+ if(pics.length>1)heroSliderTimer=setInterval(()=>{
+  index=(index+1)%pics.length;
+  track.style.transform='translateX(-'+(index*100)+'%)';
+  [...dots.children].forEach((dot,i)=>dot.classList.toggle('active',i===index));
+ },3000);
+ return slider;
+}
 function build(){
  const t=T();document.documentElement.lang=lg;document.documentElement.dir=lg==='fa'?'rtl':'ltr';
  const lb=[['tr','Türkçe'],['fa','فارسی'],['en','English']].map(x=>h('button',{class:'chip'+(lg===x[0]?' on':''),textContent:x[1],on:{click:()=>{lg=x[0];build()}}}));
  const go2=id=>()=>$('#'+id).scrollIntoView({behavior:'smooth'});
  app.replaceChildren(
   h('div',{class:'top'},lb),
+  makeHeroSlider(),
   h('header',{class:'hero'},h('h1',{textContent:'Maryam Nail Bar'}),h('p',{class:'mu',textContent:t.tag}),h('p',{textContent:t.abt}),
    h('div',{class:'lk'},h('button',{class:'btn',textContent:t.cta,on:{click:go2('bk')}}),h('a',{class:'bt2',href:'https://wa.me/'+S.c.wa,target:'_blank',rel:'noopener',textContent:'WhatsApp'}),h('a',{class:'bt2',href:S.c.ig,target:'_blank',rel:'noopener',textContent:'Instagram'}))),
   h('h2',{textContent:t.sl}),h('div',{class:'sal'},I.s.map((s,i)=>h('img',{src:s,alt:t.sl+' '+(i+1)+' – Maryam Nail Bar',loading:'lazy',on:{click:()=>zoom(s)}}))),
